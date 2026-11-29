@@ -191,8 +191,8 @@ const thisYear = new Date().getFullYear();
 const monthLabel = d => d.toLocaleDateString("en-GB", { month: "short" }).toLowerCase().slice(0, 3)
   + (d.getFullYear() === thisYear ? "" : ` '${String(d.getFullYear()).slice(2)}`);
 
-// 10 ratings per page (?per=N overrides it, for testing).
-const PER_PAGE = Math.min(Math.max(Number(params.get("per")) || 10, 1), 50);
+// Favorites shows 10 ratings per page, recent shows 30 (?per=N overrides both, for testing).
+const perPage = () => Math.min(Math.max(Number(params.get("per")) || (sort === "recent" ? 30 : 10), 1), 50);
 const pager = document.querySelector(".pager");
 const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), pageNo = document.getElementById("pageno");
 const sortButtons = document.querySelectorAll(".sort button");
@@ -222,12 +222,12 @@ function entryHtml(e) {
 // One extra rating is read ahead, so "next" only shows when there really is another page.
 async function fetchPage(n) {
   while (pages.length <= n) {
-    while (buffer.length <= PER_PAGE && !reader.done) {
-      const batch = await reader.next(PER_PAGE);
+    while (buffer.length <= perPage() && !reader.done) {
+      const batch = await reader.next(perPage());
       buffer.push(...batch.filter(e => e.video && e.video.videoId && e.rating >= 1));
     }
     if (!buffer.length) break;
-    pages.push(buffer.splice(0, PER_PAGE));
+    pages.push(buffer.splice(0, perPage()));
   }
 }
 const hasPage = n => n < pages.length || buffer.length > 0;
