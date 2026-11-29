@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -181,13 +180,7 @@ fun VideoScreen(repo: Repository, videoId: String, onBack: () -> Unit, onOpenPro
                 modifier = Modifier.fillMaxWidth(),
             )
             if (me != null) {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Share my note as a public review")
-                        Text("Your rating is always shown on your profile.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = u?.reviewPublic == true, onCheckedChange = { on -> scope.launch { repo.setReviewPublic(v.id, on) } })
-                }
+                Text("Your note is shared as a public review on your profile.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 socialMsg?.let { m -> Text(m, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
 

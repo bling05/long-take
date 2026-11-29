@@ -280,8 +280,6 @@ class Repository(
         for ((id, r) in ranks) updateUser(id) { it.copy(rank = r) }
     }
 
-    suspend fun setReviewPublic(id: String, public: Boolean) = updateUser(id) { it.copy(reviewPublic = public) }
-
     /** Make sure a video seen on someone's profile exists on this phone, so its page can open. */
     suspend fun ensureVideo(ref: VideoRef) {
         if (db.videos().getVideos(listOf(ref.videoId)).isNotEmpty()) return
@@ -299,9 +297,14 @@ class Repository(
     suspend fun setWatched(id: String, watched: Boolean) =
         updateUser(id) { it.copy(watched = watched, watchedAt = if (watched) System.currentTimeMillis() else 0) }
 
-    suspend fun setRating(id: String, rating: Int) = updateUser(id) { it.copy(rating = rating) }
+    /** Rating a video also marks it as watched. */
+    suspend fun setRating(id: String, rating: Int) = updateUser(id) {
+        if (rating > 0 && !it.watched) it.copy(rating = rating, watched = true, watchedAt = System.currentTimeMillis())
+        else it.copy(rating = rating)
+    }
 
-    suspend fun setNote(id: String, note: String) = updateUser(id) { it.copy(note = note) }
+    /** Notes are always shared as your public review. */
+    suspend fun setNote(id: String, note: String) = updateUser(id) { it.copy(note = note, reviewPublic = true) }
 
     /** Reads Takeout's "watch-history.json" and marks matching videos as watched. */
     suspend fun importWatchHistory(uri: Uri): String = withContext(Dispatchers.IO) {
