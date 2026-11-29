@@ -252,9 +252,8 @@ class Repository(
     }
 
     suspend fun search(query: String, order: YouTubeApi.Order): List<String> {
-        val q = if (query.contains("essay", true)) query else "$query video essay"
-        // Any length: when you search for a video by name it should turn up, even a short one.
-        val ids = youtube.searchVideos(q, order, max = 30, longOnly = false)
+        // Exactly what you typed, any length and any language, so results match YouTube's own search.
+        val ids = youtube.searchVideos(query, order, max = 30, longOnly = false, englishFirst = false)
         val known = db.videos().getVideos(ids).associateBy { it.id }
         val missing = ids.filter { it !in known }
         val vids = youtube.videos(missing, fromSource = false)
@@ -270,9 +269,15 @@ class Repository(
         var next = f(cur).copy(updatedAt = now)
         // Reviews are ordered by reviewedAt: only a first review or a new star count moves one up, not editing the note.
         val firstReview = cur.rating == 0 && cur.note.isBlank() && (next.rating > 0 || next.note.isNotBlank())
-        if (firstReview || (next.rating != cur.rating && next.rating > 0)) next = next.copy(reviewedAt = now)
+        // ...and lands at the top of its star count.
+        if (firstReview || (next.rating != cur.rating && next.rating > 0)) next = next.copy(reviewedAt = now, rank = -now.toDouble())
         db.userVideos().upsert(next)
         scope.launch { runCatching { social.push(id) } }
+    }
+
+    /** Saves your order within one star count (dragged in the Library). */
+    suspend fun setRanks(ranks: Map<String, Double>) {
+        for ((id, r) in ranks) updateUser(id) { it.copy(rank = r) }
     }
 
     suspend fun setReviewPublic(id: String, public: Boolean) = updateUser(id) { it.copy(reviewPublic = public) }

@@ -106,8 +106,8 @@ fun SearchScreen(repo: Repository, onOpen: (String) -> Unit) {
                 onToggleWatched = { item -> scope.launch { repo.setWatched(item.video.id, item.user?.watched != true) } },
                 empty = {
                     if (!loading) EmptyMessage(
-                        if (ids.isEmpty()) "Find video essays on any topic" else "No results after filters",
-                        if (ids.isEmpty()) "\"video essay\" is added to your search automatically." else "Try another search, or show AI videos on the Discover tab.",
+                        if (ids.isEmpty()) "Search YouTube" else "No results after filters",
+                        if (ids.isEmpty()) "Search for any video by name, channel or topic." else "Try another search, or show AI videos on the Discover tab.",
                     )
                 },
             )

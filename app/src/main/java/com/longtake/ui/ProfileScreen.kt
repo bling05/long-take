@@ -90,7 +90,7 @@ fun ProfileContent(repo: Repository, uid: String, isMe: Boolean, onOpenVideo: (V
     LaunchedEffect(uid, synced, myProfile) {
         try {
             profile = if (isMe) myProfile else repo.social.profile(uid)
-            entries = repo.social.entries(uid)
+            entries = repo.social.entries(uid, ranked = isMe)
             counts = repo.social.counts(uid)
             if (!isMe && myProfile != null) following = repo.social.isFollowing(uid)
         } catch (e: Exception) { error = e.message }
@@ -135,24 +135,6 @@ fun ProfileContent(repo: Repository, uid: String, isMe: Boolean, onOpenVideo: (V
                     } else if (myProfile == null) {
                         Text("Sign in on the You tab to follow people.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-            }
-        }
-        if (p.favorites.isNotEmpty()) {
-            item {
-                SectionTitle("Favourite essays")
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    p.favorites.take(4).forEach { v ->
-                        Column(Modifier.weight(1f).clickable { onOpenVideo(v) }) {
-                            AsyncImage(
-                                v.thumbnailUrl, null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                            )
-                            Text(v.title, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    repeat(4 - p.favorites.size.coerceAtMost(4)) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

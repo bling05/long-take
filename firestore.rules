@@ -15,7 +15,8 @@ service cloud.firestore {
         && d.review is string && d.review.size() <= 2000
         && d.username is string
         && d.video is map
-        && d.updatedAt is int;
+        && d.updatedAt is int
+        && (!('rank' in d) || d.rank is number);
     }
 
     match /users/{uid} {

@@ -59,6 +59,11 @@ interface VideoDao {
     @Query("SELECT v.* FROM videos v JOIN user_videos u ON u.videoId = v.id WHERE u.rating > 0 OR u.note != '' ORDER BY u.reviewedAt DESC")
     fun ratedOrNoted(): Flow<List<VideoWithState>>
 
+    /** Most stars first, in your own order within each star count; notes without stars last, newest first. */
+    @Transaction
+    @Query("SELECT v.* FROM videos v JOIN user_videos u ON u.videoId = v.id WHERE u.rating > 0 OR u.note != '' ORDER BY u.rating DESC, CASE WHEN u.rating > 0 THEN u.rank ELSE -u.reviewedAt END ASC")
+    fun ratedByStars(): Flow<List<VideoWithState>>
+
     @Query("DELETE FROM videos WHERE fromSource = 0 AND id NOT IN (SELECT videoId FROM user_videos) AND fetchedAt < :before")
     suspend fun pruneOldSearchResults(before: Long)
 
@@ -219,7 +224,7 @@ interface SynopsisDao {
         AiCheckEntity::class, UserVideoEntity::class, WatchHistoryEntity::class, SectionVideoEntity::class,
         SynopsisEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -235,7 +240,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "longtake.db")
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigration()
                 .build()
     }
@@ -267,5 +272,13 @@ val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
 val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `synopses` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+/** Adds your own order within each star count; it starts out newest first. */
+val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_videos` ADD COLUMN `rank` REAL NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `user_videos` SET `rank` = -`reviewedAt`")
     }
 }

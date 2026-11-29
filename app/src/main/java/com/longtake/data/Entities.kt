@@ -108,6 +108,8 @@ data class UserVideoEntity(
     val reviewPublic: Boolean = false,
     /** When the video was first reviewed or its stars last changed (editing the note doesn't count): orders reviews. */
     @ColumnInfo(defaultValue = "0") val reviewedAt: Long = 0,
+    /** Your order among videos with the same stars: lower comes first. Starts as -reviewedAt (newest first); dragging changes it. */
+    @ColumnInfo(defaultValue = "0") val rank: Double = 0.0,
 )
 
 /** A video joined with the user's data and its AI check. */

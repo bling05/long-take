@@ -119,15 +119,16 @@ class YouTubeApi(
 
     enum class Order(val api: String) { RELEVANCE("relevance"), VIEWS("viewCount"), DATE("date") }
 
-    /** 100 quota units. Returns video IDs of long (20+ min) videos. */
-    /** [longOnly] asks YouTube for videos over 20 minutes only. */
+    /** 100 quota units. Returns video IDs. [longOnly] asks YouTube for videos over 20 minutes only. */
     suspend fun searchVideos(
         query: String, order: Order = Order.RELEVANCE, channelId: String? = null, max: Int = 25, longOnly: Boolean = true,
+        englishFirst: Boolean = true,
     ): List<String> {
         val params = mutableMapOf(
             "part" to "id", "type" to "video",
-            "order" to order.api, "maxResults" to max.toString(), "relevanceLanguage" to "en",
+            "order" to order.api, "maxResults" to max.toString(),
         )
+        if (englishFirst) params["relevanceLanguage"] = "en"
         if (longOnly) params["videoDuration"] = "long"
         if (query.isNotBlank()) params["q"] = query
         channelId?.let { params["channelId"] = it }

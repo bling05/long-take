@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SmartToy
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,7 +65,6 @@ import com.longtake.data.Repository
 import com.longtake.data.Verdict
 import com.longtake.social.AccountState
 import com.longtake.social.SocialRepo
-import com.longtake.social.SocialRepo.Companion.toRef
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -190,16 +187,6 @@ fun VideoScreen(repo: Repository, videoId: String, onBack: () -> Unit, onOpenPro
                         Text("Your rating is always shown on your profile.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = u?.reviewPublic == true, onCheckedChange = { on -> scope.launch { repo.setReviewPublic(v.id, on) } })
-                }
-                val isFav = me.favorites.any { f -> f.videoId == v.id }
-                TextButton(onClick = {
-                    scope.launch {
-                        try { repo.social.setFavorite(v.toRef(), !isFav); socialMsg = null } catch (e: Exception) { socialMsg = e.message }
-                    }
-                }) {
-                    Icon(if (isFav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (isFav) "One of my 4 favourites" else "Add to my 4 favourites")
                 }
                 socialMsg?.let { m -> Text(m, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }

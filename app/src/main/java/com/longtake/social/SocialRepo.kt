@@ -51,7 +51,6 @@ data class Profile(
     val displayName: String,
     val bio: String,
     val photoUrl: String,
-    val favorites: List<VideoRef>,
 )
 
 /** One public rating/review, as shown on profiles, the feed and video pages. */
@@ -231,6 +230,7 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
                     "displayName" to displayName.trim().ifBlank { name }.take(40),
                     "bio" to "",
                     "photoUrl" to photo,
+                    // Hearts were replaced by ranking your ratings, but the online rules still expect this list.
                     "favorites" to emptyList<Map<String, Any>>(),
                     "createdAt" to System.currentTimeMillis(),
                 ),
@@ -241,16 +241,6 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
     suspend fun updateProfile(displayName: String, bio: String) {
         store().collection("users").document(me())
             .update(mapOf("displayName" to displayName.trim().take(40), "bio" to bio.trim().take(300))).await()
-    }
-
-    suspend fun setFavorite(video: VideoRef, favorite: Boolean) {
-        val p = readyProfile ?: throw SocialException("Sign in first.")
-        val list = p.favorites.filter { it.videoId != video.videoId }.toMutableList()
-        if (favorite) {
-            if (list.size >= 4) throw SocialException("You can have 4 favourites. Remove one from your profile first.")
-            list += video
-        }
-        store().collection("users").document(p.uid).update("favorites", list.map { it.toMap() }).await()
     }
 
     suspend fun profile(uid: String): Profile? =
@@ -264,10 +254,13 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
         Counts(r.await(), a.await(), b.await())
     }
 
-    suspend fun entries(uid: String, limit: Long = 50): List<Entry> =
-        store().collection("users").document(uid).collection("ratings")
-            .orderBy("updatedAt", Query.Direction.DESCENDING).limit(limit).get().await()
-            .documents.mapNotNull { it.toEntry() }
+    /** [ranked]: most stars first, in that person's own order (used for your own profile). Otherwise newest first. */
+    suspend fun entries(uid: String, limit: Long = 50, ranked: Boolean = false): List<Entry> {
+        val ratings = store().collection("users").document(uid).collection("ratings")
+        val q = if (ranked) ratings.orderBy("rating", Query.Direction.DESCENDING).orderBy("rank", Query.Direction.ASCENDING)
+        else ratings.orderBy("updatedAt", Query.Direction.DESCENDING)
+        return q.limit(limit).get().await().documents.mapNotNull { it.toEntry() }
+    }
 
     suspend fun searchUsers(text: String): List<Profile> {
         val q = text.trim().lowercase().removePrefix("@")
@@ -354,6 +347,8 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
                 "uid" to p.uid, "username" to p.username, "rating" to user.rating, "review" to review,
                 // Reviews are ordered by this, so it only moves when the rating or review changes.
                 "video" to video.toRef().toMap(), "updatedAt" to (user.reviewedAt.takeIf { it > 0 } ?: user.updatedAt),
+                // Your order within each star count (the website's favourites order uses it).
+                "rank" to user.rank,
             )
             batch.set(publicRef, data); batch.set(videoRef, data)
         } else {
@@ -364,7 +359,7 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
             mapOf(
                 "saved" to user.saved, "savedAt" to user.savedAt, "watched" to user.watched, "watchedAt" to user.watchedAt,
                 "rating" to user.rating, "note" to user.note.take(5000), "reviewPublic" to user.reviewPublic,
-                "updatedAt" to user.updatedAt, "reviewedAt" to user.reviewedAt, "video" to video.toRef().toMap(),
+                "updatedAt" to user.updatedAt, "reviewedAt" to user.reviewedAt, "rank" to user.rank, "video" to video.toRef().toMap(),
             ),
         )
         batch.commit().await()
@@ -390,6 +385,7 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
                     rating = (d.getLong("rating") ?: 0).toInt(), note = d.getString("note").orEmpty(),
                     reviewPublic = d.getBoolean("reviewPublic") ?: false, updatedAt = remoteUpdated,
                     reviewedAt = d.getLong("reviewedAt") ?: remoteUpdated,
+                    rank = d.getDouble("rank") ?: -(d.getLong("reviewedAt") ?: remoteUpdated).toDouble(),
                 )
             )
         }
@@ -438,9 +434,7 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
 
     private fun DocumentSnapshot.toProfile(): Profile? {
         val username = getString("username") ?: return null
-        @Suppress("UNCHECKED_CAST")
-        val favs = (get("favorites") as? List<Map<*, *>>).orEmpty().mapNotNull { it.toRef() }
-        return Profile(id, username, getString("displayName") ?: username, getString("bio").orEmpty(), getString("photoUrl").orEmpty(), favs)
+        return Profile(id, username, getString("displayName") ?: username, getString("bio").orEmpty(), getString("photoUrl").orEmpty())
     }
 
     private fun DocumentSnapshot.toEntry(): Entry? {
