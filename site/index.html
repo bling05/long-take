@@ -191,8 +191,8 @@ const thisYear = new Date().getFullYear();
 const monthLabel = d => d.toLocaleDateString("en-GB", { month: "short" }).toLowerCase().slice(0, 3)
   + (d.getFullYear() === thisYear ? "" : ` '${String(d.getFullYear()).slice(2)}`);
 
-// Favorites shows 10 ratings per page, recent shows 30 (?per=N overrides both, for testing).
-const perPage = () => Math.min(Math.max(Number(params.get("per")) || (sort === "recent" ? 30 : 10), 1), 50);
+// Favorites shows 15 ratings per page, recent shows 30 (?per=N overrides both, for testing).
+const perPage = () => Math.min(Math.max(Number(params.get("per")) || (sort === "recent" ? 30 : 15), 1), 50);
 const pager = document.querySelector(".pager");
 const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next"), pageNo = document.getElementById("pageno");
 const sortButtons = document.querySelectorAll(".sort button");

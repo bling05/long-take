@@ -1,6 +1,21 @@
 package com.longtake.ui
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,6 +72,32 @@ private fun ReviewQuote(text: String) {
 
 private fun VideoWithState.stars() = user?.rating ?: 0
 
+/** A small row like the ones on your profile: thumbnail, title, channel, stars and note. */
+@Composable
+private fun CompactRow(item: VideoWithState, onClick: () -> Unit, showNote: Boolean, handle: (@Composable () -> Unit)? = null) {
+    val v = item.video
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = if (handle != null) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            v.thumbnailUrl, null, contentScale = ContentScale.Crop,
+            modifier = Modifier.width(120.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(v.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${v.channelTitle} · ${formatDuration(v.durationSec)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (item.stars() > 0) Stars(item.stars())
+            val note = item.user?.note?.trim().orEmpty()
+            if (showNote && note.isNotEmpty()) {
+                Text("“$note”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        handle?.invoke()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
@@ -77,9 +118,8 @@ fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
                 FilterChip(selected = byStars, onClick = { byStars = true }, label = { Text("Most stars") })
                 FilterChip(selected = !byStars, onClick = { byStars = false }, label = { Text("Recent") })
             }
-            Text(
-                if (byStars) "Hold a video and drag it to reorder it among videos with the same stars."
-                else "Videos you've rated or written notes on, most recent first.",
+            if (!byStars) Text(
+                "Videos you've rated or written notes on, most recent first.",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -114,7 +154,7 @@ fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
                 onToggleSave = onToggleSave,
                 onToggleWatched = onToggleWatched,
                 header = if (tab == 2) ratedHeader else null,
-                below = if (tab == 2) noteBelow else null,
+                row = if (tab == 0) null else { item -> CompactRow(item, { onOpen(item.video.id) }, showNote = tab == 2) },
                 empty = {
                     when (tab) {
                         0 -> EmptyMessage("Nothing saved yet", "Tap the bookmark on any video to save it for later.")
@@ -200,15 +240,24 @@ private fun RankedList(
                         onDragStopped = { dropped(item.video.id) },
                     ),
                 ) {
-                    Column {
-                        VideoCard(
-                            item, item.video.id in checking,
-                            onClick = { onOpen(item.video.id) },
-                            onToggleSave = { onToggleSave(item) },
-                            onToggleWatched = { onToggleWatched(item) },
-                        )
-                        below(item)
-                    }
+                    CompactRow(item, { onOpen(item.video.id) }, showNote = true, handle = if (!canDrag) null else {
+                        {
+                            Icon(
+                                Icons.Filled.DragHandle, contentDescription = "Drag to reorder",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .draggableHandle(
+                                        onDragStarted = {
+                                            dragging = true
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        },
+                                        onDragStopped = { dropped(item.video.id) },
+                                    )
+                                    .padding(12.dp)
+                                    .size(24.dp),
+                            )
+                        }
+                    })
                 }
             }
         }

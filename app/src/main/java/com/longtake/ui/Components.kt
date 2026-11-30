@@ -249,6 +249,8 @@ fun VideoList(
     header: (@Composable () -> Unit)? = null,
     /** Optional extra content shown under each card, e.g. your review in the Library. */
     below: (@Composable (VideoWithState) -> Unit)? = null,
+    /** Optional replacement for the big card, e.g. the small rows in the Library. */
+    row: (@Composable (VideoWithState) -> Unit)? = null,
     empty: @Composable () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -269,6 +271,7 @@ fun VideoList(
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             if (header != null) item { header() }
             items(items, key = { it.video.id }) { item ->
+                if (row != null) { row(item); return@items }
                 VideoCard(
                     item, item.video.id in checking,
                     onClick = { onOpen(item.video.id) },
