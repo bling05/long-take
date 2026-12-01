@@ -90,6 +90,20 @@
   footer p { max-width: 36em; }
   footer a { text-decoration-color: var(--faint); text-underline-offset: 3px; }
   footer a:hover { color: var(--ink); text-decoration-color: var(--accent); }
+  /* "My rating criteria": a small link under the blurb that opens a short explanation. */
+  .criteria { margin-top: 14px; }
+  .criteria summary {
+    display: inline; list-style: none; cursor: pointer;
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; color: var(--soft);
+    text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px;
+  }
+  .criteria summary::-webkit-details-marker { display: none; }
+  .criteria summary:hover { color: var(--ink); text-decoration-color: var(--accent); }
+  .criteria[open] summary { color: var(--ink); }
+  .criteria ul { margin: 12px 0 0; padding-left: 1.2em; }
+  .criteria dl { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+  .criteria dt .stars { margin-top: 0; }
+  .criteria dd { margin: 0; }
   /* My handwritten initials, drawn in the ink colour (the image is only used as a shape). */
   .signature {
     display: block; width: 128px; aspect-ratio: 751 / 387; margin-top: 18px;
@@ -120,6 +134,22 @@
   </nav>
   <footer>
     <p>Logged with <a href="https://github.com/bling05/long-take" target="_blank" rel="noopener">Long Take</a>, a small Android app I made for finding and discussing video essays and stories on YouTube. Please enjoy.</p>
+    <details class="criteria">
+      <summary>My rating criteria</summary>
+      <p style="margin-top: 12px">My favorite video essays are:</p>
+      <ul>
+        <li>Impactful, or perspective-changing</li>
+        <li>Tightly written, or have earned their runtime</li>
+        <li>Original works, or well researched.</li>
+      </ul>
+      <dl>
+        <dt><span class="stars five" aria-label="5 out of 5">★★★★★<span></span></span></dt><dd>Masterpiece. Meets every criterion.</dd>
+        <dt><span class="stars" aria-label="4 out of 5">★★★★<span>★</span></span></dt><dd>Would recommend with a flaw or two.</dd>
+        <dt><span class="stars" aria-label="3 out of 5">★★★<span>★★</span></span></dt><dd>Great video, but not necessarily a recommendation.</dd>
+        <dt><span class="stars" aria-label="2 out of 5">★★<span>★★★</span></span></dt><dd>Not too impressed.</dd>
+        <dt><span class="stars" aria-label="1 out of 5">★<span>★★★★</span></span></dt><dd>Wouldn't recommend watching.</dd>
+      </dl>
+    </details>
     <span class="signature" role="img" aria-label="BL"></span>
   </footer>
 </main>
