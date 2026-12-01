@@ -224,7 +224,7 @@ interface SynopsisDao {
         AiCheckEntity::class, UserVideoEntity::class, WatchHistoryEntity::class, SectionVideoEntity::class,
         SynopsisEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -240,7 +240,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "longtake.db")
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .fallbackToDestructiveMigration()
                 .build()
     }
@@ -280,5 +280,24 @@ val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `user_videos` ADD COLUMN `rank` REAL NOT NULL DEFAULT 0")
         db.execSQL("UPDATE `user_videos` SET `rank` = -`reviewedAt`")
+    }
+}
+
+/**
+ * One-off fix: changing these videos' stars used to reset their review date. Puts back the dates they
+ * were first rated (from a copy saved on 2026-11-29). Marking them as just edited makes the sync
+ * upload the fix. Videos not on this phone are left alone.
+ */
+val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        val now = System.currentTimeMillis()
+        val dates = mapOf(
+            "cYu7Y52iiYI" to 1795907043964L, // there will Never Ever be another cartoon like Spongebob
+            "uD4izuDMUQA" to 1795298841390L, // TIMELAPSE OF THE FUTURE
+            "zfH2Jwuf3sM" to 1795920063186L, // The Best Scrabble Player is GENUINELY insane
+        )
+        for ((id, at) in dates) {
+            db.execSQL("UPDATE `user_videos` SET `reviewedAt` = ?, `updatedAt` = ? WHERE `videoId` = ? AND `rating` > 0", arrayOf<Any>(at, now, id))
+        }
     }
 }

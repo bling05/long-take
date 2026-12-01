@@ -267,10 +267,12 @@ class Repository(
         val cur = db.userVideos().get(id) ?: UserVideoEntity(videoId = id)
         val now = System.currentTimeMillis()
         var next = f(cur).copy(updatedAt = now)
-        // Reviews are ordered by reviewedAt: only a first review or a new star count moves one up, not editing the note.
-        val firstReview = cur.rating == 0 && cur.note.isBlank() && (next.rating > 0 || next.note.isNotBlank())
-        // ...and lands at the top of its star count.
-        if (firstReview || (next.rating != cur.rating && next.rating > 0)) next = next.copy(reviewedAt = now, rank = -now.toDouble())
+        // Reviews are ordered by reviewedAt: it's set when a video is first rated (or first noted) and kept
+        // until the rating is removed, so changing the stars or editing the note doesn't move it up.
+        val firstReview = cur.rating == 0 && (next.rating > 0 || (cur.note.isBlank() && next.note.isNotBlank()))
+        if (firstReview) next = next.copy(reviewedAt = now)
+        // A new star count still lands at the top of that star count in your favourites order.
+        if (next.rating != cur.rating && next.rating > 0) next = next.copy(rank = -now.toDouble())
         db.userVideos().upsert(next)
         scope.launch { runCatching { social.push(id) } }
     }
