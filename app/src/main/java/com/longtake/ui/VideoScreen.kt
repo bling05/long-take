@@ -62,6 +62,7 @@ import coil.compose.AsyncImage
 import com.longtake.Features
 import com.longtake.data.Repository
 import com.longtake.data.Verdict
+import com.longtake.data.VideoTag
 import com.longtake.social.AccountState
 import com.longtake.social.SocialRepo
 import kotlinx.coroutines.delay
@@ -170,6 +171,11 @@ fun VideoScreen(repo: Repository, videoId: String, onBack: () -> Unit, onOpenPro
                         )
                     }
                 }
+            }
+            val tag = VideoTag.of(u?.tag)
+            if ((u?.rating ?: 0) > 0 || !u?.note.isNullOrBlank() || tag != null) {
+                TagPicker(tag) { scope.launch { repo.setTag(v.id, it) } }
+                Spacer(Modifier.height(8.dp))
             }
             OutlinedTextField(
                 value = note.orEmpty(),

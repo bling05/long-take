@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.longtake.data.Repository
+import com.longtake.data.VideoTag
 import com.longtake.data.VideoWithState
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
@@ -84,6 +85,7 @@ internal fun exportText(title: String, items: List<VideoWithState>): String =
         listOfNotNull(
             "${i + 1}. ${item.video.title} - ${item.video.channelTitle}",
             item.stars().takeIf { it > 0 }?.let { "$it/5" },
+            VideoTag.of(item.user?.tag)?.label,
             "https://youtu.be/${item.video.id}",
             item.user?.note?.trim()?.takeIf { it.isNotEmpty() }?.let { "Note: $it" },
         ).joinToString("\n")
@@ -112,7 +114,13 @@ private fun CompactRow(item: VideoWithState, onClick: () -> Unit, showNote: Bool
         Column(Modifier.weight(1f)) {
             Text(v.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${v.channelTitle} · ${formatDuration(v.durationSec)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (item.stars() > 0) Stars(item.stars())
+            val tag = VideoTag.of(item.user?.tag)
+            if (item.stars() > 0 || tag != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.stars() > 0) Stars(item.stars())
+                    if (tag != null) TagLabel(tag)
+                }
+            }
             val note = item.user?.note?.trim().orEmpty()
             if (showNote && note.isNotEmpty()) {
                 Text("“$note”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)

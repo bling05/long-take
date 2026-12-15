@@ -110,7 +110,20 @@ data class UserVideoEntity(
     @ColumnInfo(defaultValue = "0") val reviewedAt: Long = 0,
     /** Your order among videos with the same stars: lower comes first. Set by [ranksWithNewRating]; dragging changes it. */
     @ColumnInfo(defaultValue = "0") val rank: Double = 0.0,
+    /** A [VideoTag] key, or "" for none. Only kept in the private backup, never in the public rating. */
+    @ColumnInfo(defaultValue = "") val tag: String = "",
 )
+
+/** What kind of video it is. */
+enum class VideoTag(val key: String, val label: String) {
+    ESSAY("essay", "Essay"),
+    DOCUMENTARY("documentary", "Documentary"),
+    STORY("story", "Story");
+
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key }
+    }
+}
 
 /**
  * Ranks to save when [id] joins [tier], the other videos with the same stars in order. It goes right

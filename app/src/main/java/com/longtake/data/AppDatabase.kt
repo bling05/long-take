@@ -227,7 +227,7 @@ interface SynopsisDao {
         AiCheckEntity::class, UserVideoEntity::class, WatchHistoryEntity::class, SectionVideoEntity::class,
         SynopsisEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -243,7 +243,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "longtake.db")
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .fallbackToDestructiveMigration()
                 .build()
     }
@@ -302,5 +302,12 @@ val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
         for ((id, at) in dates) {
             db.execSQL("UPDATE `user_videos` SET `reviewedAt` = ?, `updatedAt` = ? WHERE `videoId` = ? AND `rating` > 0", arrayOf<Any>(at, now, id))
         }
+    }
+}
+
+/** Adds the optional tag on your ratings. */
+val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `user_videos` ADD COLUMN `tag` TEXT NOT NULL DEFAULT ''")
     }
 }

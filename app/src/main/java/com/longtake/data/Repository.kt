@@ -308,6 +308,8 @@ class Repository(
         else it.copy(rating = rating)
     }
 
+    suspend fun setTag(id: String, tag: VideoTag?) = updateUser(id) { it.copy(tag = tag?.key.orEmpty()) }
+
     /** Notes are always shared as your public review. */
     suspend fun setNote(id: String, note: String) = updateUser(id) { it.copy(note = note, reviewPublic = true) }
 

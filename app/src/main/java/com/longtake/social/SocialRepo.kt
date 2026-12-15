@@ -359,7 +359,8 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
             mapOf(
                 "saved" to user.saved, "savedAt" to user.savedAt, "watched" to user.watched, "watchedAt" to user.watchedAt,
                 "rating" to user.rating, "note" to user.note.take(5000), "reviewPublic" to user.reviewPublic,
-                "updatedAt" to user.updatedAt, "reviewedAt" to user.reviewedAt, "rank" to user.rank, "video" to video.toRef().toMap(),
+                "updatedAt" to user.updatedAt, "reviewedAt" to user.reviewedAt, "rank" to user.rank, "tag" to user.tag,
+                "video" to video.toRef().toMap(),
             ),
         )
         batch.commit().await()
@@ -386,6 +387,7 @@ class SocialRepo(private val context: Context, private val db: AppDatabase) {
                     reviewPublic = d.getBoolean("reviewPublic") ?: false, updatedAt = remoteUpdated,
                     reviewedAt = d.getLong("reviewedAt") ?: remoteUpdated,
                     rank = d.getDouble("rank") ?: -(d.getLong("reviewedAt") ?: remoteUpdated).toDouble(),
+                    tag = d.getString("tag").orEmpty(),
                 )
             )
         }
