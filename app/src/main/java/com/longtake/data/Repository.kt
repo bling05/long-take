@@ -271,8 +271,11 @@ class Repository(
         // until the rating is removed, so changing the stars or editing the note doesn't move it up.
         val firstReview = cur.rating == 0 && (next.rating > 0 || (cur.note.isBlank() && next.note.isNotBlank()))
         if (firstReview) next = next.copy(reviewedAt = now)
-        // A new star count still lands at the top of that star count in your favourites order.
-        if (next.rating != cur.rating && next.rating > 0) next = next.copy(rank = -now.toDouble())
+        if (next.rating != cur.rating && next.rating > 0) {
+            val ranks = ranksWithNewRating(id, db.userVideos().ratedWith(next.rating).filter { it.videoId != id }, now)
+            next = next.copy(rank = ranks.getValue(id))
+            setRanks(ranks - id)
+        }
         db.userVideos().upsert(next)
         scope.launch { runCatching { social.push(id) } }
     }

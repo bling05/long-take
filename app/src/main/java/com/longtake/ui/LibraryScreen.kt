@@ -1,5 +1,9 @@
 package com.longtake.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +77,24 @@ private fun ReviewQuote(text: String) {
 }
 
 private fun VideoWithState.stars() = user?.rating ?: 0
+
+/** A Library section as plain text: title, channel, stars, link and note for each video. */
+internal fun exportText(title: String, items: List<VideoWithState>): String =
+    items.withIndex().joinToString("\n\n", prefix = "$title (${items.size})\n\n") { (i, item) ->
+        listOfNotNull(
+            "${i + 1}. ${item.video.title} - ${item.video.channelTitle}",
+            item.stars().takeIf { it > 0 }?.let { "$it/5" },
+            "https://youtu.be/${item.video.id}",
+            item.user?.note?.trim()?.takeIf { it.isNotEmpty() }?.let { "Note: $it" },
+        ).joinToString("\n")
+    }
+
+private fun copyToClipboard(context: Context, text: String, count: Int) {
+    val message = runCatching {
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Long Take", text))
+    }.fold({ "Copied $count ${if (count == 1) "video" else "videos"}" }, { "Couldn't copy the list" })
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+}
 
 /** A small row like the ones on your profile: thumbnail, title, channel, stars and note. */
 @Composable
@@ -102,6 +126,7 @@ private fun CompactRow(item: VideoWithState, onClick: () -> Unit, showNote: Bool
 @Composable
 fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var byStars by rememberSaveable { mutableStateOf(true) }
     val saved by repo.db.videos().saved().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -130,7 +155,19 @@ fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
         item.user?.note?.trim()?.takeIf { it.isNotEmpty() }?.let { ReviewQuote(it) }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Library") }) }) { pad ->
+    val list = when (tab) { 0 -> saved; 1 -> watched; else -> if (byStars) ranked else rated }
+    val section = when (tab) { 0 -> "Saved"; 1 -> "Watched"; else -> "Rated & notes" }
+
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Library") },
+            actions = {
+                TextButton(onClick = { copyToClipboard(context, exportText(section, list), list.size) }, enabled = list.isNotEmpty()) {
+                    Text("Copy list")
+                }
+            },
+        )
+    }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             TabRow(selectedTabIndex = tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text("Saved (${saved.size})") })
@@ -146,7 +183,6 @@ fun LibraryScreen(repo: Repository, onOpen: (String) -> Unit) {
                 )
                 return@Column
             }
-            val list = when (tab) { 0 -> saved; 1 -> watched; else -> rated }
             VideoList(
                 items = list,
                 checking = checking,

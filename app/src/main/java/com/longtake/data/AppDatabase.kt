@@ -135,6 +135,9 @@ interface AiCheckDao {
 
 @Dao
 interface UserVideoDao {
+    @Query("SELECT * FROM user_videos WHERE rating = :rating ORDER BY rank")
+    suspend fun ratedWith(rating: Int): List<UserVideoEntity>
+
     @Query("SELECT * FROM user_videos WHERE videoId = :id")
     suspend fun get(id: String): UserVideoEntity?
 

@@ -108,9 +108,29 @@ data class UserVideoEntity(
     val reviewPublic: Boolean = false,
     /** When the video was first reviewed or its stars last changed (editing the note doesn't count): orders reviews. */
     @ColumnInfo(defaultValue = "0") val reviewedAt: Long = 0,
-    /** Your order among videos with the same stars: lower comes first. Starts as -reviewedAt (newest first); dragging changes it. */
+    /** Your order among videos with the same stars: lower comes first. Set by [ranksWithNewRating]; dragging changes it. */
     @ColumnInfo(defaultValue = "0") val rank: Double = 0.0,
 )
+
+/**
+ * Ranks to save when [id] joins [tier], the other videos with the same stars in order. It goes right
+ * below the last one with a note, or to the top if none have notes. Usually only [id] needs a rank.
+ */
+fun ranksWithNewRating(id: String, tier: List<UserVideoEntity>, now: Long): Map<String, Double> {
+    val at = tier.indexOfLast { it.note.isNotBlank() } + 1
+    val above = tier.getOrNull(at - 1)?.rank
+    val below = tier.getOrNull(at)?.rank
+    val rank = when {
+        above != null && below != null -> (above + below) / 2
+        above != null -> above + 1
+        below != null -> below - 1
+        else -> -now.toDouble()
+    }
+    if ((above == null || above < rank) && (below == null || rank < below)) return mapOf(id to rank)
+    // No room between the neighbours: number the whole star count afresh.
+    val ids = tier.map { it.videoId }.toMutableList().apply { add(at, id) }
+    return ids.withIndex().associate { (i, v) -> v to i.toDouble() }
+}
 
 /** A video joined with the user's data and its AI check. */
 data class VideoWithState(
